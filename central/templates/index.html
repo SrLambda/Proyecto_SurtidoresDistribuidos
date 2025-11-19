@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Central</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">Central de Combustibles</a>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- Reports Section -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Reportes</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <!-- Totals -->
+                            <div class="col-md-6 mb-3">
+                                <div class="card text-center">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Ingresos Totales</h5>
+                                        <p class="card-text fs-4">${{ "{:,.2f}".format(reports.total_revenue) }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="card text-center">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Total Litros Vendidos</h5>
+                                        <p class="card-text fs-4">{{ "{:,.2f}".format(reports.total_liters) }} L</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <!-- Sales by Fuel -->
+                            <div class="col-md-6">
+                                <h5>Ventas por Combustible</h5>
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr><th>Combustible</th><th>Litros</th><th>Ingresos</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for fuel, data in reports.sales_by_fuel.items() %}
+                                        <tr>
+                                            <td>{{ fuel }}</td>
+                                            <td>{{ "{:,.2f}".format(data.liters) }} L</td>
+                                            <td>${{ "{:,.2f}".format(data.revenue) }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <!-- Sales by Distributor -->
+                            <div class="col-md-6">
+                                <h5>Actividad por Distribuidor</h5>
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr><th>ID Distribuidor</th><th>Transacciones</th><th>Litros</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for dist_id, data in reports.sales_by_distributor.items() %}
+                                        <tr>
+                                            <td>{{ dist_id }}</td>
+                                            <td>{{ data.transactions }}</td>
+                                            <td>{{ "{:,.2f}".format(data.liters) }} L</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Columna de Precios -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Precios de Combustibles</h3>
+                    </div>
+                    <div class="card-body">
+                        <form action="/update_prices" method="post">
+                            <div class="mb-3">
+                                <label for="93" class="form-label">93 Octanos</label>
+                                <input type="number" step="0.01" class="form-control" id="93" name="93" value="{{ prices.get('93', '') }}">
+                            </div>
+                            <div class="mb-3">
+                                <label for="95" class="form-label">95 Octanos</label>
+                                <input type="number" step="0.01" class="form-control" id="95" name="95" value="{{ prices.get('95', '') }}">
+                            </div>
+                            <div class="mb-3">
+                                <label for="97" class="form-label">97 Octanos</label>
+                                <input type="number" step="0.01" class="form-control" id="97" name="97" value="{{ prices.get('97', '') }}">
+                            </div>
+                            <div class="mb-3">
+                                <label for="diesel" class="form-label">Diesel</label>
+                                <input type="number" step="0.01" class="form-control" id="diesel" name="diesel" value="{{ prices.get('diesel', '') }}">
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Guardar Precios</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Columna de Transacciones -->
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Registro de Transacciones</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark" style="position: sticky; top: 0;">
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>ID Distribuidor</th>
+                                        <th>ID Pump</th>
+                                        <th>Combustible</th>
+                                        <th>Litros</th>
+                                        <th>Precio Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for trx in transactions %}
+                                    <tr>
+                                        <td>{{ trx.timestamp }}</td>
+                                        <td>{{ trx.distributor_id }}</td>
+                                        <td>{{ trx.pump_id }}</td>
+                                        <td>{{ trx.fuel_type }}</td>
+                                        <td>{{ trx.liters }}</td>
+                                        <td>${{ "{:,.2f}".format(trx.liters * trx.price_per_liter) }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

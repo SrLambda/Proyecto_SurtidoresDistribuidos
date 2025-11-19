@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Distribuidor</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">Distribuidor #{{ distributor_id }}</a>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <!-- Columna de Acciones y Precios -->
+            <div class="col-md-4">
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h3>Acciones</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a href="/get_prices" class="btn btn-primary">Pedir Precios a Central</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h3>Margen de Ganancia</h3>
+                    </div>
+                    <div class="card-body">
+                        {% if prices %}
+                        <form action="/set_margin" method="post">
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+                                <input type="number" id="margin" name="margin" step="0.01" value="{{ profit_margin }}" class="form-control">
+                                <button type="submit" class="btn btn-success">Guardar</button>
+                            </div>
+                        </form>
+                        {% else %}
+                        <div class="text-center text-muted">
+                            <small>Debe pedir los precios a la central antes de poder fijar un margen.</small>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Precios de Venta (con margen)</h3>
+                    </div>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            93 Octanos
+                            <span class="badge bg-primary rounded-pill">${{ "{:.2f}".format(prices.get('93', 0)) }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            95 Octanos
+                            <span class="badge bg-primary rounded-pill">${{ "{:.2f}".format(prices.get('95', 0)) }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            97 Octanos
+                            <span class="badge bg-primary rounded-pill">${{ "{:.2f}".format(prices.get('97', 0)) }}</span>
+                        </li>
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            Diesel
+                            <span class="badge bg-primary rounded-pill">${{ "{:.2f}".format(prices.get('diesel', 0)) }}</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Columna de Transacciones -->
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Transacciones Recibidas de Surtidores</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark" style="position: sticky; top: 0;">
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>ID Transacción</th>
+                                        <th>ID Pump</th>
+                                        <th>Combustible</th>
+                                        <th>Litros</th>
+                                        <th>Precio Total</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for t in transactions %}
+                                    <tr>
+                                        <td>{{ t.timestamp }}</td>
+                                        <td>{{ t.transaction_id[:8] }}...</td>
+                                        <td>{{ t.pump_id }}</td>
+                                        <td>{{ t.fuel_type }}</td>
+                                        <td>{{ t.liters }}</td>
+                                        <td>${{ "{:,.2f}".format(t.liters * t.price_per_liter) }}</td>
+                                        <td>
+                                            {% if t.sent_to_central %}
+                                                <span class="badge bg-success">Enviado</span>
+                                            {% else %}
+                                                <span class="badge bg-warning">Pendiente</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

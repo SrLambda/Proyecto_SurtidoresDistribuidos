@@ -1,0 +1,167 @@
+version: '3.8'
+
+services:
+  # --- Central Services ---
+  central-db:
+    image: mysql:8.0
+    container_name: central-db
+    restart: always
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    env_file:
+      - ./.env
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE_CENTRAL}
+    volumes:
+      - central-db-data:/var/lib/mysql
+      - ./central/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - central-net
+
+  central-app:
+    build:
+      context: .
+      dockerfile: ./central/Dockerfile
+    container_name: central-app
+    restart: always
+    ports:
+      - "5000:5000"
+    depends_on:
+      central-db:
+        condition: service_healthy
+    env_file:
+      - ./.env
+    environment:
+      MYSQL_HOST: central-db
+    networks:
+      - central-net
+
+  # --- Distributor 1 Services ---
+  distributor-db-1:
+    image: mysql:8.0
+    container_name: distributor-db-1
+    restart: always
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    env_file:
+      - ./.env
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE_DISTRIBUTOR}
+    volumes:
+      - distributor-db-data-1:/var/lib/mysql
+      - ./distributor/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - distributor-1-net
+
+  distributor-app-1:
+    build:
+      context: .
+      dockerfile: ./distributor/Dockerfile
+    container_name: distributor-app-1
+    restart: always
+    ports:
+      - "5001:5001"
+      - "65433:65433"
+    depends_on:
+      distributor-db-1:
+        condition: service_healthy
+    env_file:
+      - ./.env
+    environment:
+      MYSQL_HOST: distributor-db-1
+    networks:
+      - central-net
+      - distributor-1-net
+
+  surtidor-app-1:
+    build:
+      context: .
+      dockerfile: ./surtidor/Dockerfile
+    container_name: surtidor-app-1
+    restart: always
+    ports:
+      - "5003:5002"
+    networks:
+      - distributor-1-net
+
+  surtidor-app-2:
+    build:
+      context: .
+      dockerfile: ./surtidor/Dockerfile
+    container_name: surtidor-app-2
+    restart: always
+    ports:
+      - "5004:5002"
+    networks:
+      - distributor-1-net
+
+  # --- Distributor 2 Services ---
+  distributor-db-2:
+    image: mysql:8.0
+    container_name: distributor-db-2
+    restart: always
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    env_file:
+      - ./.env
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE_DISTRIBUTOR_2}
+    volumes:
+      - distributor-db-data-2:/var/lib/mysql
+      - ./distributor/init.sql:/docker-entrypoint-initdb.d/init.sql # Reuses the same init script
+    networks:
+      - distributor-2-net
+
+  distributor-app-2:
+    build:
+      context: .
+      dockerfile: ./distributor/Dockerfile
+    container_name: distributor-app-2
+    restart: always
+    ports:
+      - "5006:5001" # New port for UI
+      - "65434:65433" # New port for socket
+    depends_on:
+      distributor-db-2:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: distributor-db-2
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE_DISTRIBUTOR: ${MYSQL_DATABASE_DISTRIBUTOR_2}
+    networks:
+      - central-net
+      - distributor-2-net
+
+  surtidor-app-3:
+    build:
+      context: .
+      dockerfile: ./surtidor/Dockerfile
+    container_name: surtidor-app-3
+    restart: always
+    ports:
+      - "5005:5002"
+    networks:
+      - distributor-2-net
+
+volumes:
+  central-db-data:
+  distributor-db-data-1:
+  distributor-db-data-2:
+
+networks:
+  central-net:
+    driver: bridge
+  distributor-1-net:
+    driver: bridge
+  distributor-2-net:
+    driver: bridge
